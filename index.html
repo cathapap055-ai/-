@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>หลังบ้าน</title>
+<style>
+body {
+  background:#0f172a;
+  color:white;
+  font-family:sans-serif;
+  padding:20px;
+}
+button {
+  width:100%;
+  padding:15px;
+  margin:6px 0;
+  font-size:18px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+}
+.green {background:#22c55e}
+.blue {background:#3b82f6}
+.red {background:#ef4444}
+.gray {background:#64748b}
+</style>
+</head>
+<body>
+
+<h2>🛠 หลังบ้าน</h2>
+
+<button class="green" onclick="createAccount()">➕ สร้างบัญชี</button>
+<button class="blue" onclick="manageAccount()">👤 จัดการบัญชี</button>
+<button class="gray" onclick="viewLogs()">📜 ดู log</button>
+
+<script>
+// ===== DB =====
+function loadDB() {
+  return JSON.parse(localStorage.getItem("accounts") || "{}")
+}
+function saveDB(db) {
+  localStorage.setItem("accounts", JSON.stringify(db, null, 2))
+}
+function log(msg) {
+  const t = new Date().toLocaleString()
+  const logs = localStorage.getItem("logs") || ""
+  localStorage.setItem("logs", logs + `[${t}] ${msg}\n`)
+}
+
+// ===== TIME =====
+function timeLeft(ms) {
+  if (ms <= 0) return "หมดเวลา"
+  const m = Math.floor(ms/60000)
+  const d = Math.floor(m/1440)
+  const h = Math.floor((m%1440)/60)
+  const min = m%60
+  return `${d} วัน ${h} ชม ${min} นาที`
+}
+
+// ===== CREATE =====
+function createAccount() {
+  const db = loadDB()
+  const u = prompt("Username")
+  if (!u || db[u]) return alert("ชื่อซ้ำหรือว่าง")
+  const p = prompt("Password")
+  const h = parseInt(prompt("จำนวนชั่วโมง"))
+  if (!p || !h) return
+
+  db[u] = {
+    password:p,
+    expire:Date.now()+h*3600000,
+    vip:false,
+    banned:false,
+    payments:[]
+  }
+  saveDB(db)
+  log("CREATE "+u)
+  alert("✅ สร้างบัญชีแล้ว")
+}
+
+// ===== MANAGE =====
+function manageAccount() {
+  const db = loadDB()
+  const users = Object.keys(db)
+  if (!users.length) return alert("ไม่มีบัญชี")
+
+  const u = prompt("เลือกบัญชี:\n"+users.join("\n"))
+  if (!db[u]) return
+  const a = db[u]
+
+  const act = prompt(
+`⚙️ ${u}
+VIP: ${a.vip}
+BAN: ${a.banned}
+เหลือ: ${timeLeft(a.expire-Date.now())}
+
+1 เพิ่มเวลา
+2 ลดเวลา
+3 VIP
+4 แบน
+5 ลบ`
+  )
+
+  if (act=="1") changeTime(db,u,true)
+  if (act=="2") changeTime(db,u,false)
+  if (act=="3") {a.vip=!a.vip; log("VIP "+u)}
+  if (act=="4") {a.banned=true; log("BAN "+u)}
+  if (act=="5") {delete db[u]; log("DELETE "+u)}
+
+  saveDB(db)
+}
+
+// ===== TIME CHANGE =====
+function changeTime(db,u,add){
+  const h = parseInt(prompt("ชั่วโมง"))
+  if(!h) return
+  let ms = h*3600000
+  if(!add) ms=-ms
+  db[u].expire += ms
+  if(db[u].expire<Date.now()) db[u].expire=Date.now()
+  log((add?"ADD ":"REDUCE ")+u)
+}
+
+// ===== LOG =====
+function viewLogs(){
+  alert(localStorage.getItem("logs")||"ไม่มี log")
+}
+</script>
+
+</body>
+</html>
